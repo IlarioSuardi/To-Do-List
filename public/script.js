@@ -3,13 +3,13 @@ const todoForm = document.getElementById("todoForm");
 const todoInput = document.getElementById("todoInput");
 const todoList = document.getElementById("todoList");
 
-// READ
+// READ: carica tutti i task
 async function fetchTodos() {
     try {
         const response = await fetch("/api/todos");
 
         if (!response.ok) {
-            throw new Error("Errore nel caricamento");
+            throw new Error("Errore nel caricamento dei task");
         }
 
         const todos = await response.json();
@@ -20,40 +20,56 @@ async function fetchTodos() {
             const li = document.createElement("li");
             li.className = "todo-item";
             li.dataset.id = todo.id;
-            li.dataset.completed = todo.completed;
 
-            const taskInfo = document.createElement("div");
-            taskInfo.className = "task-info";
-
+            // Campo del titolo
             const input = document.createElement("input");
             input.type = "text";
             input.value = todo.title;
             input.disabled = true;
 
+            // Checkbox completamento
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "todo-checkbox";
+            checkbox.checked = Number(todo.completed) === 1;
+
+            // Data e ora di creazione
             const date = document.createElement("span");
+
             if (todo.created_at) {
-              const createdAt = new Date(
-                  todo.created_at.replace(" ", "T") + "Z"
-              );
-          
-              date.textContent = "Creato il: " +
-                  createdAt.toLocaleString("it-IT");
-          } else {
-              date.textContent = "Data non disponibile";
-          }
+                const createdAt = new Date(
+                    todo.created_at.replace(" ", "T") + "Z"
+                );
 
-            taskInfo.appendChild(input);
-            taskInfo.appendChild(date);
+                date.textContent = "Creato il: " +
+                    createdAt.toLocaleString("it-IT");
+            } else {
+                date.textContent = "Data non disponibile";
+            }
 
+            // Pulsante Edit
             const editButton = document.createElement("button");
             editButton.textContent = "Edit";
             editButton.onclick = () => editTodo(todo.id);
 
+            // Pulsante Delete
             const deleteButton = document.createElement("button");
             deleteButton.textContent = "Delete";
             deleteButton.onclick = () => deleteTodo(todo.id);
 
-            li.appendChild(taskInfo);
+            // Aggiornamento checkbox nel database
+            checkbox.addEventListener("change", async () => {
+                await updateTodo(
+                    todo.id,
+                    input.value,
+                    checkbox.checked
+                );
+            });
+
+            // Inserimento elementi nella riga
+            li.appendChild(input);
+            li.appendChild(checkbox);
+            li.appendChild(date);
             li.appendChild(editButton);
             li.appendChild(deleteButton);
 
@@ -62,10 +78,11 @@ async function fetchTodos() {
 
     } catch (error) {
         console.error("Errore:", error);
+        alert("Errore durante il caricamento dei task");
     }
 }
 
-// CREATE
+// CREATE: aggiunge un task
 async function addTodo(title) {
     try {
         const response = await fetch("/api/todos", {
@@ -73,26 +90,52 @@ async function addTodo(title) {
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ title: title })
+            body: JSON.stringify({ title })
         });
 
         if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || "Errore durante l'aggiunta");
+            throw new Error("Errore durante l'aggiunta");
         }
 
         await fetchTodos();
 
     } catch (error) {
         console.error("Errore:", error);
-        alert(error.message);
+        alert("Errore durante l'aggiunta del task");
     }
 }
 
-// UPDATE
+// UPDATE: modifica titolo e completamento
+async function updateTodo(id, title, completed) {
+    try {
+        const response = await fetch(`/api/todos/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                title: title,
+                completed: completed ? 1 : 0
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Errore durante l'aggiornamento");
+        }
+
+    } catch (error) {
+        console.error("Errore:", error);
+        alert("Errore durante il salvataggio");
+        await fetchTodos();
+    }
+}
+
+// EDIT: abilita la modifica del titolo
 async function editTodo(id) {
     const li = document.querySelector(`[data-id='${id}']`);
-    const input = li.querySelector("input");
+
+    const input = li.querySelector("input[type='text']");
+    const checkbox = li.querySelector(".todo-checkbox");
     const editButton = li.querySelector("button");
 
     input.disabled = false;
@@ -101,55 +144,53 @@ async function editTodo(id) {
     editButton.textContent = "Save";
 
     editButton.onclick = async function () {
-        const updatedTitle = input.value;
+        const updatedTitle = input.value.trim();
 
-        const response = await fetch(`/api/todos/${id}`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                title: updatedTitle,
-                completed: Number(li.dataset.completed)
-            })
-        });
-
-        if (!response.ok) {
-            alert("Errore durante la modifica");
+        if (updatedTitle === "") {
+            alert("Il titolo non può essere vuoto");
             return;
         }
+
+        await updateTodo(
+            id,
+            updatedTitle,
+            checkbox.checked
+        );
 
         await fetchTodos();
     };
 }
 
-// DELETE
+// DELETE: elimina un task
 async function deleteTodo(id) {
-    const response = await fetch(`/api/todos/${id}`, {
-        method: "DELETE"
-    });
+    try {
+        const response = await fetch(`/api/todos/${id}`, {
+            method: "DELETE"
+        });
 
-    if (!response.ok) {
+        if (!response.ok) {
+            throw new Error("Errore durante l'eliminazione");
+        }
+
+        await fetchTodos();
+
+    } catch (error) {
+        console.error("Errore:", error);
         alert("Errore durante l'eliminazione");
-        return;
     }
-
-    await fetchTodos();
 }
 
-// FORM
-todoForm.addEventListener("submit", async function (event) {
+// FORM: gestione aggiunta task
+todoForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
     const title = todoInput.value.trim();
 
-    if (title === "") {
-        return;
+    if (title !== "") {
+        addTodo(title);
+        todoInput.value = "";
     }
-
-    await addTodo(title);
-    todoInput.value = "";
 });
 
-// Avvio
+// Caricamento iniziale
 fetchTodos();
