@@ -1,24 +1,74 @@
- body {
+
+body {
     font-family: Arial, sans-serif;
+    background-color: white;
+    margin: 0;
+    padding: 30px;
 }
-.todo-container {
-    max-width: 600px;
-    margin: 50px auto;
+
+/* Titolo */
+h1 {
     text-align: center;
+    margin-bottom: 25px;
 }
-.todo-list {
-    list-style-type: none;
+
+/* Form */
+#todoForm {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+#todoInput {
+    padding: 7px;
+    width: 220px;
+}
+
+#todoForm button {
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+/* Lista */
+#todoList {
+    width: 550px;
+    max-width: 100%;
+    margin: 0 auto;
     padding: 0;
-} 
+    list-style: none;
+}
+
+/* Singolo task */
 .todo-item {
     display: flex;
-    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
     margin-bottom: 10px;
+    border: 1px solid #ddd;
 }
-.todo-item input[type="text"] {
-    width: 60%;
-    padding: 5px;
+
+/* Titolo e data */
+.task-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
 }
+
+.task-info input {
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    width: 100%;
+}
+
+.task-info span {
+    font-size: 12px;
+    color: gray;
+}
+
+/* Pulsanti */
 .todo-item button {
-    margin-left: 10px;
-} 
+    padding: 6px 10px;
+    cursor: pointer;
+}
