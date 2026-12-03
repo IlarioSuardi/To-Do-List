@@ -35,6 +35,7 @@ async function fetchTodos() {
 
             // Data e ora di creazione
             const date = document.createElement("span");
+            date.className = "created-date";
 
             if (todo.created_at) {
                 const createdAt = new Date(
@@ -45,6 +46,21 @@ async function fetchTodos() {
                     createdAt.toLocaleString("it-IT");
             } else {
                 date.textContent = "Data non disponibile";
+            }
+
+            // Data e ora dell'ultima modifica
+            const modifiedDate = document.createElement("span");
+            modifiedDate.className = "modified-date";
+
+            if (todo.modified_at) {
+                const modifiedAt = new Date(
+                    todo.modified_at.replace(" ", "T") + "Z"
+                );
+
+                modifiedDate.textContent = "Modificato il: " +
+                    modifiedAt.toLocaleString("it-IT");
+            } else {
+                modifiedDate.textContent = "Mai modificato";
             }
 
             // Pulsante Edit
@@ -64,12 +80,14 @@ async function fetchTodos() {
                     input.value,
                     checkbox.checked
                 );
+                await fetchTodos();
             });
 
             // Inserimento elementi nella riga
             li.appendChild(input);
             li.appendChild(checkbox);
             li.appendChild(date);
+            li.appendChild(modifiedDate);
             li.appendChild(editButton);
             li.appendChild(deleteButton);
 

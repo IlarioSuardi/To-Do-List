@@ -21,7 +21,7 @@ app.post("/api/todos", async (c) => {
     }
 
     await c.env.DB.prepare(
-        "INSERT INTO todos (title, completed, created_at) VALUES (?, 0, CURRENT_TIMESTAMP)"
+        "INSERT INTO todos (title, completed, created_at, modified_at) VALUES (?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
     )
     .bind(body.title.trim())
     .run();
@@ -34,10 +34,11 @@ app.put("/api/todos/:id", async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json();
 
-    await c.env.DB
-        .prepare("UPDATE todos SET title = ?, completed = ? WHERE id = ?")
-        .bind(body.title, body.completed, id)
-        .run();
+    await c.env.DB.prepare(
+        "UPDATE todos SET title = ?, completed = ?, modified_at = CURRENT_TIMESTAMP WHERE id = ?"
+    )
+    .bind(body.title, body.completed, id)
+    .run();
 
     return c.json({ message: "Task aggiornato" });
 });
